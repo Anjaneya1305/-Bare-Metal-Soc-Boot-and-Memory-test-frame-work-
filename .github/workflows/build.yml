@@ -3,11 +3,9 @@ name: RISC-V Firmware Build
 
 'on':
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -18,12 +16,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install RISC-V toolchain
+      - name: Install RISC-V toolchain and QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+          sudo apt-get install -y make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf qemu-system-misc
 
       - name: Build firmware
         run: |
           make clean
           make
+
+      - name: Run firmware in QEMU
+        run: |
+          set +e
+          printf 'ci-test\n' | timeout 8s qemu-system-riscv64 \
+            -machine virt -m 128M \
+            -nographic -bios none \
+            -kernel build/firmware.elf \
+            > build/qemu.log 2>&1
+          set -e
+          cat build/qemu.log
+          grep -F "[RESULT] ALL FIRMWARE TESTS PASSED." build/qemu.log
