@@ -11,7 +11,10 @@ void plic_complete(uint32_t interrupt_id);
 
 void plic_external_interrupt_handler(void);
 
-uint32_t plic_uart_rx_count(void);
-char plic_uart_rx_last(void);
+/* UART receive ring-buffer interface */
+int plic_uart_read(char *character);
+int plic_uart_line_ready(void);
+uint32_t plic_uart_available(void);
+uint32_t plic_uart_overflow_count(void);
 
 #endif

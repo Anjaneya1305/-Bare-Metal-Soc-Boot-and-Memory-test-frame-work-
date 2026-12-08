@@ -5,6 +5,12 @@ MEMORY
     RAM (rwx) : ORIGIN = 0x80000000, LENGTH = 128M
 }
 
+PHDRS
+{
+    text PT_LOAD FLAGS(5);
+    data PT_LOAD FLAGS(6);
+}
+
 SECTIONS
 {
     . = ORIGIN(RAM);
@@ -13,14 +19,13 @@ SECTIONS
     {
         KEEP(*(.text.init))
         *(.text*)
-    } > RAM
+    } > RAM :text
 
     .rodata :
     {
         *(.rodata*)
-    } > RAM
+    } > RAM :text
 
-    /* Initialized data section */
     .data :
     {
         . = ALIGN(8);
@@ -28,11 +33,10 @@ SECTIONS
         *(.data*)
         . = ALIGN(8);
         __data_end = .;
-    } > RAM
+    } > RAM :data
 
     __data_load_start = LOADADDR(.data);
 
-    /* Zero-initialized data section */
     .bss (NOLOAD) :
     {
         . = ALIGN(8);
@@ -41,13 +45,11 @@ SECTIONS
         *(COMMON)
         . = ALIGN(8);
         __bss_end = .;
-    } > RAM
+    } > RAM :data
 
-    /* Reserve stack memory */
     . = ALIGN(16);
     . += 4096;
     _stack_top = .;
 
-    /* Detect RAM overflow */
     ASSERT(. <= ORIGIN(RAM) + LENGTH(RAM), "RAM overflow")
 }

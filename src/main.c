@@ -3,6 +3,30 @@
 #include "timer.h"
 #include "plic.h"
 
+
+static void uart_put_uint32(uint32_t value)
+{
+    char digits[10];
+    uint32_t count = 0;
+
+    if (value == 0)
+    {
+        uart_putc('0');
+        return;
+    }
+
+    while (value > 0)
+    {
+        digits[count++] = (char)('0' + (value % 10));
+        value /= 10;
+    }
+
+    while (count > 0)
+    {
+        uart_putc(digits[--count]);
+    }
+}
+
 int main(void)
 {
     uart_init();
@@ -74,17 +98,36 @@ int main(void)
 
     uart_puts("[PASS] PLIC initialized.\n");
     uart_puts("[UART] Receive interrupt enabled.\n");
-    uart_puts("[UART] Type a character in the terminal:\n");
+    uart_puts("[UART] Paste a line of text and press Enter:\n");
 
-    while (plic_uart_rx_count() == 0)
+    while (!plic_uart_line_ready())
     {
         __asm__ volatile("wfi");
     }
 
-    uart_puts("[PASS] UART receive interrupt received.\n");
-    uart_puts("[UART] Received character: ");
-    uart_putc(plic_uart_rx_last());
-    uart_puts("\n");
+    uint32_t stored = plic_uart_available();
+    uint32_t overflow = plic_uart_overflow_count();
+
+    uart_puts("\n[UART] Characters stored: ");
+    uart_put_uint32(stored);
+
+    uart_puts("\n[UART] Characters dropped: ");
+    uart_put_uint32(overflow);
+
+    uart_puts("\n[UART] Buffered data: ");
+
+    char received_character;
+
+    while (plic_uart_read(&received_character))
+    {
+        if (received_character != '\r' &&
+            received_character != '\n')
+        {
+            uart_putc(received_character);
+        }
+    }
+
+    uart_puts("\n[PASS] UART circular buffer validation completed.\n");
 
     uart_puts("\n====================================\n");
     uart_puts("[RESULT] ALL FIRMWARE TESTS PASSED.\n");
