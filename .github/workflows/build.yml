@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf qemu-system-misc
+          sudo apt-get install -y make gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf qemu-system-riscv
           echo "Checking QEMU installation..."
           command -v qemu-system-riscv64
           qemu-system-riscv64 --version
@@ -33,6 +33,17 @@ jobs:
 
       - name: Run QEMU firmware test
         run: |
-          (sleep 2; printf 'ci-test\n'; sleep 1) | timeout 15s qemu-system-riscv64 -machine virt -m 128M -nographic -monitor none -bios none -kernel build/firmware.elf > build/qemu.log 2>&1 || true
+          set -o pipefail
+          (sleep 2; printf 'ci-test\n'; sleep 1) | timeout 15s qemu-system-riscv64 \
+            -machine virt \
+            -m 128M \
+            -nographic \
+            -monitor none \
+            -bios none \
+            -kernel build/firmware.elf \
+            > build/qemu.log 2>&1 || true
+
           cat build/qemu.log
+
           grep -F "[RESULT] ALL FIRMWARE TESTS PASSED." build/qemu.log
+
